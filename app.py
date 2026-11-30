@@ -139,6 +139,9 @@ SPEC = [("E3", "cash_funding_ratio_m", "oxxo_tx_ratio_m"), ("E5", "decline_ratio
         ("E7", "merchant_entropy_m", "oxxo_tx_ratio_m"), ("E8", "oxxo_tx_ratio_m", "flip_out"), ("E9", "tx_count_m", "flip_out"),
         ("E10", "decline_ratio_m", "flip_out"), ("E11", "merchant_entropy_m", "flip_out"), ("E12", "flip_out", "flip_in"),
         ("E13", "oxxo_tx_ratio_m", "flip_in"), ("E14", "merchant_entropy_m", "flip_in")]
+def spear(a, b):
+    # Spearman correlation = Pearson correlation of the ranks (no scipy needed)
+    return float(a.rank().corr(b.rank()))
 def systemic_from_aggregates():
     """Evidence for the arrows when the user-level file (systemic.csv) is not in data/: computed from the aggregated tables only."""
     sd = DS.set_index("variable")["std"]; rows = []
@@ -149,7 +152,7 @@ def systemic_from_aggregates():
         for lid, x, y in SPEC:
             if x == "flip_out":                                   # E12: do Flip-Out and Flip-In move together by persona and month?
                 if len(mg) < 8: continue
-                rows.append([g, lid, x, y, len(mg), mg["flip_out"].corr(mg["flip_in"], method="spearman"), np.nan,
+                rows.append([g, lid, x, y, len(mg), spear(mg["flip_out"], mg["flip_in"]), np.nan,
                              "Spearman correlation across persona-months between the Flip-Out and Flip-In rates"])
             elif y in ("flip_out", "flip_in") and x in FP.columns:   # does the flipper differ from the non-flipper in x?
                 d_ = fpg[fpg["behavior"] == ("Flip-Out" if y == "flip_out" else "Flip-In")]
@@ -160,7 +163,7 @@ def systemic_from_aggregates():
                 rows.append([g, lid, x, y, int(d_["n"].sum()), z / math.sqrt(z * z + 4), np.nan,
                              f"users who flip vs users who do not differ by {z:+.2f} standard deviations in '{nice(x)}'"])
             elif x in FP.columns and y in FP.columns and len(fpo) >= 8:   # x -> OXXO share: how do they move together?
-                rows.append([g, lid, x, y, len(fpo), fpo[x].corr(fpo[y], method="spearman"), np.nan,
+                rows.append([g, lid, x, y, len(fpo), spear(fpo[x], fpo[y]), np.nan,
                              "Spearman correlation across persona-month averages"])
     return pd.DataFrame(rows, columns=["group", "link", "x", "y", "n", "rho", "gap_pp", "ev"])
 SYS_SRC = "file"

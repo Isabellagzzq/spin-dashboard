@@ -290,7 +290,7 @@ with t2:
             with colx:
                 st.markdown(f"**{nm}**")
                 fig = go.Figure(go.Bar(x=ser.index, y=ser.values * scale, marker_color=clr, text=[f"{v*scale:.1f}" for v in ser.values], textposition="outside", cliponaxis=False))
-                fig.update_yaxes(range=[lo_, top]); st.plotly_chart(style(fig, 260), width="stretch")
+                fig.update_yaxes(range=[lo_, top]); fig.update_xaxes(type="category"); st.plotly_chart(style(fig, 260), width="stretch")
     ga, gb = st.columns(2)
     with ga.container(key=nk()):
         fa = fpd[fpd["month"].isin(mm)]

@@ -368,12 +368,28 @@ with t4:
             title(f"Contacting {cap}% of users with the best score reaches {got/tot*100:.0f}% of the {beh} users", "Shaded area = your capacity.", pair=True)
             st.plotly_chart(style(fig), width="stretch")
         with cb.container(key=nk()):
+            E = S.head(k)  # users inside the contact capacity
+            verb = beh.lower().replace("-", " ")
+            prec = float(E["actual_event"].mean()) * 100; base = tot / len(S) * 100
+            lo_s, hi_s = float(E["score"].min()), float(E["score"].max())
+            if hi_s - lo_s < 1e-6: hi_s = lo_s + 1e-3
+            edges = np.linspace(lo_s, hi_s, 21); ctr = (edges[:-1] + edges[1:]) / 2 * 100; wd = (edges[1] - edges[0]) * 100 * 0.92
+            yes, _ = np.histogram(E.loc[E["actual_event"] == 1, "score"], bins=edges)
+            no, _ = np.histogram(E.loc[E["actual_event"] == 0, "score"], bins=edges)
+            title(f"{prec:.0f}% of the {k:,} users you would contact did {verb}",
+                  f"Users inside your capacity, by score. Base rate across all users: {base:.0f}%.", pair=True)
+            fig = go.Figure()
+            fig.add_trace(go.Bar(x=ctr, y=yes, width=wd, name=f"Did {verb}", marker_color=ORA))
+            fig.add_trace(go.Bar(x=ctr, y=no, width=wd, name="Did not", marker_color=MUTE))
+            fig.update_layout(barmode="stack"); fig.update_xaxes(title_text="Score (model probability, %)"); fig.update_yaxes(title_text="Users")
+            st.plotly_chart(style(fig), width="stretch")
+        with card():
             bp = T["persona"].value_counts().reindex(inP).fillna(0)
-            title(f"{short(bp.idxmax()) if bp.sum() else '—'} users make up most of the list", "Who is on the list you would send to Marketing.", pair=True)
+            title(f"{short(bp.idxmax()) if bp.sum() else '—'} users make up most of the list", "Who is on the list you would send to Marketing.")
             fig = go.Figure(go.Bar(x=[short(p) for p in bp.index], y=bp.values, marker_color=[PCOL[p] for p in bp.index],
                                    text=bp.values.astype(int), textposition="outside", cliponaxis=False))
             fig.update_yaxes(range=[0, max(float(bp.max()) * 1.2, 1)])
-            st.plotly_chart(style(fig), width="stretch")
+            st.plotly_chart(style(fig, 300), width="stretch")
         with card():
             title("The list", "Ranked by score. Anonymous user keys only.")
             out = T.head(500).copy(); out["Rank"] = np.arange(1, len(out) + 1)
